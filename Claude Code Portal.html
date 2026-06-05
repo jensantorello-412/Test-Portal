@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Learning Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css">
+<style>
+:root{
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f4f4f0;
+  --color-background-tertiary:#ebebeb;
+  --color-text-primary:#1a1a18;
+  --color-text-secondary:#6b6b68;
+  --color-border-tertiary:rgba(0,0,0,0.12);
+  --color-border-secondary:rgba(0,0,0,0.22);
+  --color-border-primary:rgba(0,0,0,0.35);
+  --border-radius-md:8px;
+  --border-radius-lg:12px;
+  --font-sans:'Inter',system-ui,sans-serif;
+  --font-mono:'Menlo','Monaco',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);color:var(--color-text-primary);background:#fafafa;font-size:14px;line-height:1.5}
+button,input{font-family:var(--font-sans)}
+#app{min-height:100vh}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.9rem 1.1rem;margin-bottom:9px}
+.pill{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;display:inline-block;white-space:nowrap}
+.ptab{background:none;border:none;padding:7px 12px;font-size:12px;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;font-weight:400}
+.ptab.on{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+.nav-btn{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:var(--border-radius-md);cursor:pointer;font-size:12px;color:var(--color-text-secondary);border:none;background:none;width:100%;text-align:left}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.nav-btn.on{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500}
+.pb-t{height:4px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden}
+.pb-f{height:100%;border-radius:4px;transition:width .3s}
+.opt{width:100%;text-align:left;padding:8px 12px;margin-bottom:5px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);cursor:pointer;font-size:13px;color:var(--color-text-primary);line-height:1.4}
+.opt:hover:not([disabled]){border-color:var(--color-border-secondary);background:var(--color-background-secondary)}
+.opt.correct{border-color:#3B6D11!important;background:#EAF3DE!important;color:#27500A!important}
+.opt.wrong{border-color:#A32D2D!important;background:#FCEBEB!important;color:#501313!important}
+.src-link{display:flex;align-items:center;gap:7px;padding:8px 10px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);margin-bottom:6px;text-decoration:none;color:var(--color-text-primary);font-size:12px}
+.src-link:hover{border-color:var(--color-border-secondary);background:var(--color-background-secondary)}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;cursor:pointer}
+.metric:hover{background:var(--color-background-tertiary)}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--color-text-secondary);animation:blink 1.2s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const MODULES=[
+  {id:0,title:"Prerequisites",time:"30 min",level:"All",
+   topics:["What an AI coding agent actually is (vs a copilot)","The agent loop: plan → execute → observe → iterate","Context window: what it is and why it degrades","Delegating vs prompting — fundamentally different"],
+   sources:[{l:"Claude Code overview",u:"https://code.claude.com/docs/en/overview",t:"official"},{l:"Scrimba: Vibe Coding with Claude Code (free intro)",u:"https://scrimba.com/learn/claudecode",t:"course"}],
+   exercise:"Before reading anything, draw your mental model of how the agent works — input, what it does, output. Then read the overview and note what changed.",
+   artefact:"Before/after diagram",insight:"Claude Code is not autocomplete. It runs a loop, takes actions, reads files, runs commands, and observes results without you driving each step.",gotcha:null,
+   peer:{fmt:"Session swap · 2 people · 30 min",desc:"Each person records their first session — what they ran, what Claude got right/wrong, where they took back control. Swap write-ups. Write 3 observations each: 'I noticed you...', 'I would have...', 'I wonder why...' Then compare."},
+   mentor:{fmt:"5-min async",when:"After module",q:"What changed between your before and after diagram? What surprised you?",review:"The gap between their two diagrams reveals deepest misconceptions about the agent loop."}},
+  {id:1,title:"Installation & First Run",time:"1 hr",level:"All",
+   topics:["Install via native binary (recommended since 2025)","Authenticate with your API key","IDE integration: VS Code and JetBrains","Core slash commands: /help /clear /compact /model"],
+   sources:[{l:"Quickstart guide",u:"https://code.claude.com/docs/en/quickstart",t:"official"},{l:"Installation guide",u:"https://code.claude.com/docs/en/installation",t:"official"}],
+   exercise:"Complete a non-trivial task on real code you own — something you'd normally spend 10+ minutes on. Save the session transcript.",
+   artefact:"Saved session transcript",insight:"Trust calibration only develops on real code with real consequences. Toy tasks don't build it.",gotcha:"Installation changed in 2025: native binary is now recommended, not npm.",
+   peer:{fmt:"Session swap · 2 people · 30 min",desc:"Swap session logs. Each reads the other's and notes: when did they accept without reviewing? When did they over-correct? What's the difference in trust calibration?"},
+   mentor:{fmt:"15-min sync",when:"After first session",q:"At which point did you want to take back control? Why?",review:"Look for over-delegation or under-delegation. Both are problems."}},
+  {id:2,title:"CLAUDE.md",time:"2 hrs",level:"All",
+   topics:["Global (~/.claude/) vs project (.claude/) scope","Structure map, conventions, commands, never-touch","Rules files: path-scoped overrides in .claude/rules/","Auto-memory across sessions"],
+   sources:[{l:"Memory & CLAUDE.md docs",u:"https://code.claude.com/docs/en/memory",t:"official"},{l:"6-month tuning write-up (Medium, Apr 2026)",u:"https://medium.com/data-science-collective/i-spent-6-months-tuning-claude-code-heres-the-exact-setup-that-finally-worked-b41c67628478",t:"community"}],
+   exercise:"Write CLAUDE.md for a project you actively work on. Fresh session test: ask 'what's the test command?' — it should answer correctly without being told.",
+   artefact:"Committed .claude/CLAUDE.md, validated in fresh session",insight:"CLAUDE.md is a map of how your world works — not a persona prompt.",gotcha:"Persona instructions ('You are a senior engineer...') waste tokens without changing behaviour.",
+   peer:{fmt:"CLAUDE.md swap review · 2–3 people · 45 min",desc:"Review someone else's CLAUDE.md from a different project. Write: 3 things missing, 1 to cut, 1 unanswered question."},
+   mentor:{fmt:"20-min sync",when:"After CLAUDE.md committed",q:"Walk me through it line by line. What problem does each section solve?",review:"Look for persona instructions, aspirational conventions not enforced, missing 'never touch' entries."}},
+  {id:3,title:"MCP Servers",time:"3 hrs",level:"Mid",
+   topics:["MCP: open protocol for external tools and data","HTTP transport (now preferred) vs stdio","User scope vs project scope vs local","Installing servers: claude mcp add"],
+   sources:[{l:"MCP docs",u:"https://code.claude.com/docs/en/mcp",t:"official"},{l:"MCP & plugins guide (Clarista, 2026)",u:"https://www.clarista.io/blog/claude-code-mcp-plugins-guide",t:"community"},{l:"2026 cheat sheet: MCP syntax",u:"https://techbytes.app/posts/claude-code-2026-cheat-sheet-hooks-mcp-commands/",t:"community"}],
+   exercise:"Connect 2 MCP servers to a real project. Use both in a single task.",
+   artefact:"Working .mcp.json + task log showing tools from both servers",insight:"Every connected server's tools appear in context at session start. Unused tools bloat the window.",gotcha:"SSE transport was the old default. HTTP is now preferred — use --transport http.",
+   peer:{fmt:"Async check-in · 3 questions",desc:"Each person answers: 1. Which 2 servers and why? 2. What broke? 3. Every-project or this-project servers?"},
+   mentor:{fmt:"20-min sync",when:"After both servers connected",q:"Which server gave Claude the most leverage? Which felt like noise?",review:"Look at scope decisions — user vs project. Is it intentional?"}},
+  {id:4,title:"Skills",time:"2–3 hrs",level:"Mid",
+   topics:["Skills: SKILL.md + optional scripts, assets, references","The description field IS the trigger — not documentation","Progressive disclosure: metadata → body → resources"],
+   sources:[{l:"Skills docs",u:"https://code.claude.com/docs/en/skills",t:"official"},{l:"Claude Code skills guide (DEV.to, May 2026)",u:"https://dev.to/muhammad_moeed/claude-code-skills-a-practical-guide-for-2026-3f6p",t:"community"},{l:"Skills guide (Nimbalyst)",u:"https://nimbalyst.com/blog/claude-code-skills-guide/",t:"community"}],
+   exercise:"Write a skill solving a real friction point. Validate: open a fresh session and describe the use case — it should fire without naming the skill.",
+   artefact:"Working SKILL.md, tested by someone who didn't write it",insight:"Always write the description field before the body.",gotcha:"Generic descriptions ('A skill that helps with...') reliably fail to fire.",
+   peer:{fmt:"Skill trigger testing · groups of 3 · 60 min",desc:"Share description field only. Each person writes 5 prompts that should fire it and 3 that shouldn't. Test live. Rewrite together."},
+   mentor:{fmt:"75-min live pair",when:"During skill writing",q:"Read the description field first. Give 3 prompts that should fire it, 2 that shouldn't. Test live.",review:"Did they write the body before the description? Is the description a trigger or a noun phrase?"}},
+  {id:5,title:"Hooks",time:"3 hrs",level:"Mid",
+   topics:["27+ lifecycle events: PreToolUse, PostToolUse, SessionStart","Handler types: command, http, prompt (Haiku), agent, mcp_tool","Exit code semantics: 0 = allow, 1 = warn, 2 = block"],
+   sources:[{l:"Hooks docs",u:"https://code.claude.com/docs/en/hooks",t:"official"},{l:"Complete hooks reference (ThePromptShelf, May 2026)",u:"https://thepromptshelf.dev/blog/claude-code-hooks-complete-reference-2026/",t:"community"}],
+   exercise:"Write one PreToolUse safety hook and one PostToolUse automation hook. Adversarially test the safety hook.",
+   artefact:"Both hooks in settings.json, exit codes verified, adversarial test documented",insight:"A safety hook that can be bypassed is worse than no hook.",gotcha:"Exit 1 does NOT block — it warns. Exit 2 blocks. Always test explicitly.",
+   peer:{fmt:"Hook failure exchange · 2 people · 45 min",desc:"Each person tries to break the other's safety hook. Document what you found."},
+   mentor:{fmt:"20-min sync",when:"After both hooks working",q:"What happens if the hook command is unavailable? Let's test that together.",review:"Check exit codes and mcp_tool safety handler usage."}},
+  {id:6,title:"Subagents & Context",time:"3 hrs",level:"Senior",
+   topics:["Subagents: isolated context windows via the Task tool","Plan/Execute/Clear: session hygiene","AGENTS.md: subagent-specific instructions"],
+   sources:[{l:"Subagents docs",u:"https://code.claude.com/docs/en/subagents",t:"official"},{l:"Community megaguide — context section",u:"https://github.com/FlorianBruniaux/claude-code-ultimate-guide",t:"community"}],
+   exercise:"Delegate a multi-file task to a subagent. Main session should stay below 50% context.",
+   artefact:"Session log: subagent task done, main context <50%",insight:"Subagents don't inherit CLAUDE.md automatically. Provide context explicitly.",gotcha:"The coordinator's context fills up too.",
+   peer:{fmt:"Architecture comparison · 2 people · 30 min",desc:"Each person describes their task decomposition. Swap and critique: was the split principled?"},
+   mentor:{fmt:"Async reflection + 20-min sync",when:"After session log submitted",q:"How did you decompose the task? Was the context split principled?",review:"Review the reflection table. Is the self-assessment honest?"}},
+  {id:7,title:"Agentic Architecture",time:"4 hrs",level:"Senior",
+   topics:["Hub-and-spoke: coordinator + specialist subagents","Production failure modes: context overflow, tool sprawl","Headless mode: CI/CD, GitHub Actions"],
+   sources:[{l:"Claude Code SDK docs",u:"https://code.claude.com/docs/en/sdk",t:"official"},{l:"Claude Architect curriculum (Mar 2026)",u:"https://www.the-ai-corner.com/p/claude-certified-architect-curriculum-2026",t:"community"}],
+   exercise:"Design and run a hub-and-spoke workflow delegating to 3+ subagents on a real task.",
+   artefact:"Architecture diagram + coordinator output log",insight:"Use the simplest structure that solves the problem.",gotcha:"Over-engineering is the most common mistake.",
+   peer:{fmt:"Architecture review panel · 3–5 people · 75 min",desc:"Presenter walks diagram (15 min). 10 min silent critique. Round-robin: one concern each, no softening. Most valuable peer session."},
+   mentor:{fmt:"90-min capstone",when:"After workflow complete",q:"Walk me through the architecture. Where did context leak?",review:"Diagnose failures as: decomposition / prompt / context problem."}},
+  {id:8,title:"Team Adoption",time:"2 hrs + 1 wk",level:"Lead",
+   topics:["Sharing via plugins: skills + hooks + MCP in one bundle","Security hooks and audit logging","ROI framing for leadership"],
+   sources:[{l:"Enterprise docs",u:"https://code.claude.com/docs/en/enterprise",t:"official"},{l:"2026 Agentic Coding Trends report",u:"https://resources.anthropic.com/hubfs/2026%20Agentic%20Coding%20Trends%20Report.pdf",t:"official"}],
+   exercise:"Onboard one other engineer using what you've built. They install unassisted, find the shared skill, explain CLAUDE.md in their own words.",
+   artefact:"Onboarding doc (≤500 words before first action) + shared skill + retrospective",insight:"Low adoption almost always means the high-value workflow hasn't been made visible.",gotcha:"Onboarding docs longer than 500 words before the first action don't get read.",
+   peer:{fmt:"Teach-back · full cohort · 90 min",desc:"Each person teaches one thing they now know well (8-min demo). Closing event for a cohort."},
+   mentor:{fmt:"45-min closing session",when:"End of curriculum",q:"What's the most valuable thing you built? Who's the next person you'd pass this to?",review:"Answers to 'what do you wish you'd learned earlier?' improve the curriculum. Capture them."}},
+];
+
+const QS={
+  0:[{id:"m0-1",d:"foundation",q:"An engineer says 'Claude Code is basically smarter autocomplete.' What's the most important thing they're missing?",o:{A:"It supports more languages",B:"It runs an agent loop — taking actions, reading files, running commands, and observing results autonomously",C:"It's faster",D:"It connects to external APIs"},a:"B",e:"The agent loop is the defining difference. Autocomplete predicts tokens. Claude Code plans, executes, observes results, and iterates.",g:"D — MCP is a feature, not what distinguishes an agent."},
+  {id:"m0-2",d:"foundation",q:"What is the context window, and why does it matter?",o:{A:"The visible editor area",B:"RAM available to Claude Code",C:"All information Claude holds in memory for a session — performance degrades when full",D:"Number of files it can open"},a:"C",e:"The context window is active session memory. As it fills, Claude's instruction-following degrades — why /clear, /compact, and task decomposition matter.",g:"D — file count is a symptom."},
+  {id:"m0-3",d:"applied",q:"You ask Claude Code to 'clean up the codebase.' It refactors files you didn't intend to touch. Root cause?",o:{A:"Bug in file targeting",B:"Task underspecified — no scope, constraints, or definition of done",C:"Wrong model",D:"It starts with the largest files"},a:"B",e:"An agent fills ambiguity with its best interpretation. Specify: which files, which conventions, what done means, what not to touch.",g:"A — this is a prompting failure, not a tool bug."},
+  {id:"m0-4",d:"foundation",q:"What's the difference between delegating to Claude Code and prompting a chatbot?",o:{A:"Delegation means longer prompts",B:"No meaningful difference",C:"Delegation = specifying outcome and letting Claude determine steps; prompting = specifying each step",D:"Delegation only works for code generation"},a:"C",e:"Prompting is turn-by-turn instruction. Delegation means specifying the end state and constraints — Claude Code plans and executes.",g:"A — length is irrelevant."},
+  {id:"m0-5",d:"applied",q:"A junior engineer gets code that 'looks right but doesn't work.' Most likely cause?",o:{A:"Wrong model",B:"Accepting output without reviewing against real project constraints",C:"Claude is worse at their language",D:"Prompts too short"},a:"B",e:"Claude Code produces generically correct code. Without project-specific context it can't know what 'correct for this codebase' means.",g:"A — model capability is rarely the bottleneck."}],
+  2:[{id:"m2-1",d:"applied",q:"Your CLAUDE.md is 2,100 tokens and Claude ignores naming conventions. First thing to check?",o:{A:"Switch model",B:"File is too long — dilutes the signal. Cut to what causes most damage if ignored.",C:"Repeat conventions three times",D:"Move to project root"},a:"B",e:"Every line competes for attention. 400 tokens of high-signal content beats 2,000 of everything.",g:"C — repetition adds noise."},
+  {id:"m2-2",d:"foundation",q:"Most important section to include in CLAUDE.md?",o:{A:"Persona instruction",B:"A 'never touch' section — prevents high-damage well-intentioned mistakes",C:"Team member roles",D:"Copy of the README"},a:"B",e:"The 'never touch' section prevents catastrophic well-intentioned mistakes.",g:"A — persona instructions are the most common waste of tokens."},
+  {id:"m2-3",d:"applied",q:"Colleague's CLAUDE.md: 'You are a world-class senior engineer. Always write clean code.' Feedback?",o:{A:"Good — high standards matter",B:"Persona and generic advice waste tokens without changing behaviour. Replace with specific constraints.",C:"Add more seniority signals",D:"Move to a rules file"},a:"B",e:"Persona instructions have no reliable effect on output.",g:"D — moving doesn't fix it."},
+  {id:"m2-4",d:"edge-case",q:"You have both ~/.claude/CLAUDE.md and .claude/CLAUDE.md. How do they interact?",o:{A:"Only project-level is used",B:"Only global is used",C:"Both are read; project-level takes precedence for conflicts",D:"Error if both exist"},a:"C",e:"Both files are read. Project-level adds project-specific context and wins conflicts.",g:"A — ignoring the global file is a common misunderstanding."},
+  {id:"m2-5",d:"applied",q:"Convention: 'Always write comprehensive tests.' Tests pass but miss edge cases. The problem?",o:{A:"Claude can't write edge case tests",B:"'Comprehensive' is subjective — not specific enough",C:"Tests need their own section",D:"Need a better model"},a:"B",e:"Vague conventions produce vague compliance. Be specific: 'Tests must cover the happy path, one null/empty input, and one boundary value per function.'",g:"D — specificity is the bottleneck."}],
+  4:[{id:"m4-1",d:"applied",q:"Skill description: 'A skill that helps with code review tasks.' It rarely fires. What's wrong?",o:{A:"Body too short",B:"Description reads like documentation — no verb or use condition",C:"Skills don't work for code review",D:"Wrong directory"},a:"B",e:"The description is the trigger. Better: 'Review this code for correctness, style, and test coverage. Use when someone asks to review, check, or audit a file.'",g:"D — scope affects availability, not triggering."},
+  {id:"m4-2",d:"foundation",q:"What is progressive disclosure in skills?",o:{A:"Skills reveal instructions gradually",B:"Three-level loading: metadata always in context, SKILL.md when triggered, resources only when needed",C:"Skills hide advanced features",D:"A UI pattern"},a:"B",e:"Progressive disclosure keeps per-session token cost low.",g:"A — it's a loading strategy, not execution behaviour."},
+  {id:"m4-3",d:"edge-case",q:"Two skills have similar descriptions and the wrong one fires. Fix?",o:{A:"Delete one",B:"Make each more specific and add 'do NOT use for X' language for overlaps",C:"Rename them",D:"Move one to user scope"},a:"B",e:"Overlapping descriptions cause ambiguous triggering. Specificity and explicit exclusion fix it.",g:"C — renaming affects humans, not Claude."},
+  {id:"m4-4",d:"applied",q:"When should you include a Python script in a skill?",o:{A:"Always — more reliable",B:"When the work is genuinely deterministic; use instructions when it requires judgment",C:"Never",D:"Only at user scope"},a:"B",e:"Scripts suit deterministic tasks. For judgment-based tasks, markdown is easier to maintain.",g:"A — scripts are overkill for most skills."},
+  {id:"m4-5",d:"applied",q:"Skill description: 'Generates PR descriptions for pull requests.' Never does what they want. Cause?",o:{A:"Needs longer body",B:"Noun phrase, not a trigger — describes output, not when to use it",C:"Needs better model",D:"Should use a script"},a:"B",e:"Better: 'Write a PR description for this branch. Use when someone asks to draft a PR description or merge request description.'",g:"A — more body content doesn't fix a broken trigger."}],
+  5:[{id:"m5-1",d:"edge-case",q:"Safety hook uses mcp_tool handler. MCP server goes down. What happens?",o:{A:"Blocks all commands",B:"Becomes non-blocking — execution continues as if the hook didn't exist",C:"Claude Code shuts down",D:"Falls back to command handler"},a:"B",e:"mcp_tool hook errors are non-blocking by design. Never use mcp_tool for safety-critical enforcement.",g:"A — this is what you'd want, but not how it works."},
+  {id:"m5-2",d:"foundation",q:"What exit code blocks a tool in a PreToolUse hook?",o:{A:"Exit 0",B:"Exit 1",C:"Exit 2",D:"Exit 3"},a:"C",e:"Exit 0 = allow, 1 = warn, 2 = block. Exit 1 does NOT block.",g:"B — Unix convention says 1 = error, but in hooks 1 = warn."},
+  {id:"m5-3",d:"applied",q:"PostToolUse formatter hook fires on every tool use. What's wrong?",o:{A:"PostToolUse can't be limited",B:"Missing matcher field — without it fires on every PostToolUse event",C:"Formatter too slow",D:"Needs async"},a:"B",e:"The matcher field filters which tool calls trigger the hook.",g:"A — matchers exist exactly to solve this."},
+  {id:"m5-4",d:"applied",q:"Want a hook to check if a bash command is dangerous using AI judgment. Which handler?",o:{A:"command — shell script",B:"prompt with claude-haiku-4-5 — fast bounded AI judgment",C:"agent — full subagent",D:"http — external API"},a:"B",e:"The prompt handler with Haiku is designed for this: fast, bounded AI judgment in real-time.",g:"C — full subagent creates serious latency."},
+  {id:"m5-5",d:"edge-case",q:"Hook silently stops firing. Config unchanged. First thing to check?",o:{A:"Reinstall Claude Code",B:"Add a debug log line to confirm if the hook fires at all, then check if event name changed",C:"Increase timeout",D:"Move to different config"},a:"B",e:"Add `echo HOOK_FIRED >> /tmp/hook-debug.log`. Then check if a Claude Code update changed the event name.",g:"A — reinstalling won't fix this."}],
+};
+
+const CERT_QS=[
+  {id:"c1",d:"applied",q:"Engineer A gets 15% gains; Engineer B gets 45%. Same seniority. Most likely explanation?",o:{A:"B has faster hardware",B:"B invested in setup: tuned CLAUDE.md, project skills, planning before delegating",C:"A isn't trying hard enough",D:"Claude Code favours certain languages"},a:"B",e:"The gap is almost always setup and workflow, not talent.",g:"C — attributing gaps to effort obscures the real factors."},
+  {id:"c2",d:"edge-case",q:"Engineers write conflicting conventions into one large CLAUDE.md. Systemic fix?",o:{A:"Delete all CLAUDE.md files",B:"Introduce path-scoped rules files (.claude/rules/) — each area owns its conventions",C:"One engineer owns CLAUDE.md",D:"Move to linter"},a:"B",e:"Path-scoped rules files solve 'one file, many owners'.",g:"C — single ownership doesn't scale."},
+  {id:"c3",d:"applied",q:"New engineer: 'Main or branch for Claude Code?' Your answer?",o:{A:"Main is fine",B:"Always branch — full diff review before anything affects the team",C:"Depends on trust",D:"Main for small, branch for large"},a:"B",e:"A branch is non-negotiable for anything non-trivial. The full diff is where you catch subtle wrong turns.",g:"D — task size is a poor proxy for blast radius."},
+  {id:"c4",d:"edge-case",q:"Hub-and-spoke works 80%; a subagent returns partial results for 20%. Fix?",o:{A:"Remove the subagent",B:"Make coordinator detect partial results, classify them, retry or route around",C:"Use a better model",D:"Increase context"},a:"B",e:"80/20 failure patterns point to a class of inputs the brief doesn't handle.",g:"A — treats the symptom not the cause."},
+];
+
+const ROLE_MODS={junior:[0,1,2,3],senior:[1,2,3,4,5],lead:[2,3,4,6,8],architect:[0,1,2,3,4,5,6,7,8]};
+const LV={All:{bg:"#E6F1FB",c:"#0C447C"},Mid:{bg:"#EAF3DE",c:"#27500A"},Senior:{bg:"#FAEEDA",c:"#633806"},Lead:{bg:"#EEEDFE",c:"#3C3489"}};
+const DV={foundation:{bg:"#E6F1FB",c:"#0C447C"},applied:{bg:"#EAF3DE",c:"#27500A"},"edge-case":{bg:"#FAEEDA",c:"#633806"}};
+const TC={official:{bg:"#EAF3DE",c:"#27500A",l:"official"},course:{bg:"#EEEDFE",c:"#3C3489",l:"course"},community:{bg:"#FAEEDA",c:"#633806",l:"community"}};
+const STEPS=[{id:"read",label:"Read",icon:"ti-book"},{id:"exercise",label:"Exercise",icon:"ti-hammer"},{id:"peer",label:"Peer",icon:"ti-users"},{id:"mentor",label:"Mentor",icon:"ti-user-check"},{id:"quiz",label:"Quiz",icon:"ti-circle-check"}];
+
+let S={view:"home",role:"senior",modView:null,modStep:"read",quizMod:null,qIdx:0,qAns:null,qPending:0,examQs:[],examIdx:0,examAns:null,examScore:0,examDone:false,examMode:false,modDone:{},readDone:{},quizScores:{},certChecks:{},peerDone:{},mentorDone:{},persona:"learner",chat:[{r:"a",t:"Hi! I'm your tutor. Ask me anything about modules, exercises, peer sessions, mentoring, quizzes, or certification."}],chatInput:"",chatLoading:false};
+
+function pb(v,c,h){h=h||4;return`<div class="pb-t" style="height:${h}px"><div class="pb-f" style="width:${Math.min(100,Math.round(v))}%;background:${c||"#639922"};height:${h}px"></div></div>`}
+function pill(t,bg,c){return`<span class="pill" style="background:${bg};color:${c}">${t}</span>`}
+function r(){document.getElementById("app").innerHTML=build()}
+
+function build(){
+  const mods=MODULES.filter(m=>(ROLE_MODS[S.role]||[]).includes(m.id));
+  const done=mods.filter(m=>S.modDone[m.id]).length;
+  const qp=Object.values(S.quizScores).filter(s=>s?.passed).length;
+  const topnav=`<div style="border-bottom:0.5px solid var(--color-border-tertiary);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--color-background-primary)">
+    <div style="display:flex;align-items:center;gap:7px">
+      <div style="width:22px;height:22px;border-radius:5px;background:#EEEDFE;display:flex;align-items:center;justify-content:center;color:#534AB7;font-size:12px">◆</div>
+      <span style="font-size:14px;font-weight:500">Code learning portal</span>
+    </div>
+    <div style="display:flex;gap:4px">
+      ${["learner","mentor","l&d"].map(p=>`<button onclick="S.persona='${p}';S.view='home';r()" style="padding:3px 10px;font-size:11px;border-radius:8px;cursor:pointer;border:0.5px solid ${S.persona===p?"var(--color-border-primary)":"var(--color-border-tertiary)"};background:${S.persona===p?"var(--color-background-secondary)":"transparent"};color:${S.persona===p?"var(--color-text-primary)":"var(--color-text-secondary)"};font-weight:${S.persona===p?500:400}">${p==="l&d"?"L&D":p.charAt(0).toUpperCase()+p.slice(1)}</button>`).join("")}
+    </div>
+  </div>`;
+  if(S.persona!=="learner") return topnav+`<div style="max-width:680px;margin:0 auto;padding:14px">${S.persona==="mentor"?vMentor():vLD()}</div>`;
+  const sidenav=`<div class="sidebar" style="width:160px;flex-shrink:0;border-right:0.5px solid var(--color-border-tertiary);padding:10px 6px;background:var(--color-background-primary)">
+    ${[["ti-layout-grid","Overview","home"],["ti-books","Modules","modules"],["ti-award","Certification","cert"],["ti-message-circle","AI tutor","tutor"]].map(([ic,lb,vw])=>`
+      <button class="nav-btn ${S.view===vw?"on":""}" onclick="S.view='${vw}';S.modView=null;r()">
+        <i class="ti ${ic}" style="font-size:14px;flex-shrink:0" aria-hidden="true"></i><span>${lb}</span>
+        ${vw==="modules"&&done>0?`<span style="margin-left:auto;font-size:10px;background:var(--color-background-secondary);padding:1px 5px;border-radius:10px">${done}/${mods.length}</span>`:""}
+      </button>`).join("")}
+  </div>`;
+  let main="";
+  if(S.view==="home") main=vHome(mods,done,qp);
+  else if(S.view==="modules") main=S.modView!==null?vModule():vModList(mods);
+  else if(S.view==="quizzes"||S.examMode) main=S.examMode?vExam():S.quizMod!==null?vModQuiz():vQuizList();
+  else if(S.view==="cert") main=vCert();
+  else if(S.view==="tutor") main=vTutor();
+  return topnav+`<div style="display:flex;max-width:860px;margin:0 auto;min-height:calc(100vh - 43px)">${sidenav}<div style="flex:1;padding:16px 18px;min-width:0;overflow:hidden">${main}</div></div>`;
+}
+
+function modPct(m){
+  let pts=0,total=0;
+  const rc=m.sources.filter((_,i)=>S.readDone[`${m.id}-${i}`]).length;
+  pts+=rc;total+=m.sources.length;
+  if(S.modDone[m.id]){pts+=2;}total+=2;
+  if(S.peerDone[m.id]){pts+=1;}total+=1;
+  if(S.mentorDone[m.id]){pts+=1;}total+=1;
+  if(QS[m.id]){if(S.quizScores[m.id]?.passed){pts+=2;}total+=2;}
+  return total>0?Math.round(pts/total*100):0;
+}
+
+function vHome(mods,done,qp){
+  const allQP=Object.keys(QS).every(mid=>S.quizScores[Number(mid)]?.passed);
+  const certDone=([allQP?"x":"",...Object.keys(S.certChecks).filter(k=>S.certChecks[k])]).filter(Boolean).length;
+  return`
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin-bottom:16px">
+      ${[["Modules",`${done}/${mods.length}`,"#639922","modules"],["Quizzes",`${qp}/${Object.keys(QS).length}`,"#378ADD","modules"],["Cert",`${certDone}/4`,"#534AB7","cert"]].map(([l,v,c,vw])=>`
+        <div class="metric" onclick="S.view='${vw}';r()">
+          <div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:2px">${l}</div>
+          <div style="font-size:20px;font-weight:500;color:${c}">${v}</div>
+        </div>`).join("")}
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px">
+      ${["junior","senior","lead","architect"].map(ro=>`<button onclick="S.role='${ro}';r()" style="padding:3px 9px;font-size:11px;border-radius:8px;cursor:pointer;border:0.5px solid ${S.role===ro?"var(--color-border-primary)":"var(--color-border-tertiary)"};background:${S.role===ro?"var(--color-background-secondary)":"transparent"};color:${S.role===ro?"var(--color-text-primary)":"var(--color-text-secondary)"}">${ro.charAt(0).toUpperCase()+ro.slice(1)}</button>`).join("")}
+    </div>
+    ${pb(mods.length?done/mods.length*100:0)}
+    <div style="margin:10px 0">
+      ${mods.map(m=>{
+        const d=S.modDone[m.id];const qs=S.quizScores[m.id];const lv=LV[m.level]||LV.All;const pct=modPct(m);
+        return`<div onclick="S.view='modules';S.modView=${m.id};S.modStep='read';r()" class="card" style="cursor:pointer;border-left:${d?"3px solid #639922":"3px solid transparent"};padding:.7rem .9rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:7px">
+              <div style="width:20px;height:20px;border-radius:50%;background:${d?"#EAF3DE":"var(--color-background-secondary)"};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;flex-shrink:0;color:${d?"#3B6D11":"var(--color-text-secondary)"}">${d?"✓":m.id}</div>
+              <div><div style="font-size:13px;font-weight:500">Module ${m.id} — ${m.title}</div><div style="font-size:10px;color:var(--color-text-secondary)">${m.time} · ${pct}% complete</div></div>
+            </div>
+            <div style="display:flex;gap:4px">${pill(m.level,lv.bg,lv.c)}${qs?.passed?pill("Quiz ✓","#EAF3DE","#27500A"):""}</div>
+          </div>
+          <div style="margin-top:6px">${pb(pct,"#639922",3)}</div>
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function vModList(mods){
+  return`<h2 style="font-size:16px;font-weight:500;margin:0 0 12px">Modules</h2>
+    ${mods.map(m=>{const d=S.modDone[m.id];const qs=S.quizScores[m.id];const lv=LV[m.level]||LV.All;const pct=modPct(m);
+      return`<div onclick="S.modView=${m.id};S.modStep='read';r()" class="card" style="cursor:pointer;border-left:${d?"3px solid #639922":"3px solid transparent"}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:22px;height:22px;border-radius:50%;background:${d?"#EAF3DE":"var(--color-background-secondary)"};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;flex-shrink:0;color:${d?"#3B6D11":"var(--color-text-secondary)"}">${d?"✓":m.id}</div>
+            <div><div style="font-size:13px;font-weight:500">Module ${m.id} — ${m.title}</div><div style="font-size:10px;color:var(--color-text-secondary)">${m.time}</div></div>
+          </div>
+          <div style="display:flex;gap:4px">${pill(m.level,lv.bg,lv.c)}${qs?.passed?pill("Quiz ✓","#EAF3DE","#27500A"):""}</div>
+        </div>${pb(pct,"#639922",3)}
+      </div>`;
+    }).join("")}`;
+}
+
+function vModule(){
+  const m=MODULES.find(x=>x.id===S.modView);if(!m)return"";
+  const lv=LV[m.level]||LV.All;
+  const stepDone={read:m.sources.every((_,i)=>S.readDone[`${m.id}-${i}`]),exercise:!!S.modDone[m.id],peer:!!S.peerDone[m.id],mentor:!!S.mentorDone[m.id],quiz:!!S.quizScores[m.id]?.passed};
+  const pct=modPct(m);
+  return`
+    <div style="display:flex;align-items:center;gap:5px;margin-bottom:10px;flex-wrap:wrap">
+      <button onclick="S.modView=null;r()" style="background:none;border:none;cursor:pointer;color:var(--color-text-secondary);font-size:11px;padding:0"><i class="ti ti-arrow-left" style="font-size:11px;vertical-align:-1px" aria-hidden="true"></i> Modules</button>
+      <span style="color:var(--color-border-secondary);font-size:11px">›</span>
+      <span style="font-size:11px;color:var(--color-text-secondary)">Module ${m.id} — ${m.title}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;flex-wrap:wrap">
+      ${pill(m.level,lv.bg,lv.c)}${pill(m.time,"var(--color-background-secondary)","var(--color-text-secondary)")}
+      <span style="font-size:11px;color:var(--color-text-secondary);margin-left:auto">${pct}% complete</span>
+    </div>
+    ${pb(pct,"#639922",5)}
+    <div style="display:flex;border-bottom:0.5px solid var(--color-border-tertiary);margin:12px 0 16px;overflow-x:auto">
+      ${STEPS.filter(s=>s.id!=="quiz"||QS[m.id]).map(s=>{
+        const done=stepDone[s.id];
+        return`<button class="ptab ${S.modStep===s.id?"on":""}" onclick="S.modStep='${s.id}';r()" style="display:flex;align-items:center;gap:5px;white-space:nowrap">
+          <i class="ti ${s.icon}" style="font-size:12px;color:${done?"#3B6D11":"var(--color-text-secondary)"}" aria-hidden="true"></i>
+          ${done?`<span style="color:#3B6D11">✓ ${s.label}</span>`:`<span>${s.label}</span>`}
+        </button>`;
+      }).join("")}
+    </div>
+    ${S.modStep==="read"?stepRead(m,stepDone):""}
+    ${S.modStep==="exercise"?stepExercise(m,stepDone):""}
+    ${S.modStep==="peer"?stepPeer(m,stepDone):""}
+    ${S.modStep==="mentor"?stepMentor(m,stepDone):""}
+    ${S.modStep==="quiz"?stepQuiz(m,stepDone):""}`;
+}
+
+function stepRead(m,done){
+  const allRead=m.sources.every((_,i)=>S.readDone[`${m.id}-${i}`]);
+  return`
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px">Read these before starting the exercise. Mark each done as you go.</div>
+    ${m.sources.map((s,i)=>{const rd=S.readDone[`${m.id}-${i}`];const tc=TC[s.t]||TC.community;
+      return`<a href="${s.u}" target="_blank" class="src-link" style="${rd?"opacity:.6":""}">
+        <i class="ti ti-external-link" style="font-size:12px;color:var(--color-text-secondary);flex-shrink:0" aria-hidden="true"></i>
+        <span style="flex:1">${s.l}</span>
+        <span class="pill" style="background:${tc.bg};color:${tc.c};font-size:10px">${tc.l}</span>
+        <button onclick="event.preventDefault();event.stopPropagation();S.readDone['${m.id}-${i}']=!S.readDone['${m.id}-${i}'];r()" style="padding:2px 6px;font-size:10px;border-radius:6px;border:0.5px solid ${rd?"#3B6D11":"var(--color-border-secondary)"};background:${rd?"#EAF3DE":"var(--color-background-primary)"};color:${rd?"#27500A":"var(--color-text-secondary)"};cursor:pointer;flex-shrink:0">${rd?"✓":"Mark read"}</button>
+      </a>`;
+    }).join("")}
+    ${m.insight?`<div style="border-left:2px solid #534AB7;padding:8px 10px;margin-top:10px;font-size:12px;background:#EEEDFE;color:#26215C;border-radius:0 8px 8px 0"><strong>Key insight:</strong> ${m.insight}</div>`:""}
+    ${m.gotcha?`<div style="border-left:2px solid #EF9F27;padding:8px 10px;margin-top:7px;font-size:12px;background:#FAEEDA;color:#633806;border-radius:0 8px 8px 0"><strong>Watch out:</strong> ${m.gotcha}</div>`:""}
+    <div style="margin-top:12px"><div style="font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Topics</div>
+    ${m.topics.map(t=>`<div style="font-size:12px;padding:4px 0;border-bottom:0.5px solid var(--color-border-tertiary)">${t}</div>`).join("")}</div>
+    ${allRead?`<div style="margin-top:12px"><button onclick="S.modStep='exercise';r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #639922;background:#EAF3DE;color:#27500A;cursor:pointer;font-weight:500">Continue to exercise →</button></div>`:""}`;
+}
+
+function stepExercise(m,done){
+  return`
+    ${!done.read?`<div style="background:#FAEEDA;border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:12px;color:#633806">Complete the reading first.</div>`:""}
+    <div style="font-size:13px;line-height:1.6;margin-bottom:10px">${m.exercise}</div>
+    <div style="background:var(--color-background-secondary);border-radius:8px;padding:7px 10px;margin-bottom:14px;font-size:11px;color:var(--color-text-secondary)"><strong>Artefact:</strong> ${m.artefact}</div>
+    ${!done.exercise?`<button onclick="S.modDone[${m.id}]=true;r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #3B6D11;background:#EAF3DE;color:#27500A;cursor:pointer;font-weight:500">✓ Mark exercise complete</button>`:
+    `<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:#3B6D11;font-weight:500">✓ Exercise complete</span><button onclick="S.modStep='peer';r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #534AB7;background:#EEEDFE;color:#3C3489;cursor:pointer">Peer session →</button></div>`}`;
+}
+
+function stepPeer(m,done){
+  return`
+    <div style="border-left:3px solid #534AB7;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;border-top:0.5px solid var(--color-border-tertiary);border-right:0.5px solid var(--color-border-tertiary);border-bottom:0.5px solid var(--color-border-tertiary);padding:.9rem 1rem;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap">
+        <i class="ti ti-users" style="font-size:14px;color:#534AB7" aria-hidden="true"></i>
+        ${pill(m.peer.fmt,"#EEEDFE","#3C3489")}
+      </div>
+      <p style="font-size:12px;line-height:1.6;margin:0;color:var(--color-text-secondary)">${m.peer.desc}</p>
+    </div>
+    <div style="font-size:11px;color:var(--color-text-secondary);background:var(--color-background-secondary);border-radius:8px;padding:7px 10px;margin-bottom:12px"><strong>Anti-pattern:</strong> Unstructured peer review collapses into mutual validation in 5 minutes. Use the format above.</div>
+    ${!done.peer?`<button onclick="S.peerDone[${m.id}]=true;r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #534AB7;background:#EEEDFE;color:#3C3489;cursor:pointer;font-weight:500">✓ Mark session done</button>`:
+    `<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:#3B6D11;font-weight:500">✓ Done</span><button onclick="S.modStep='mentor';r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #EF9F27;background:#FAEEDA;color:#633806;cursor:pointer">Mentor check-in →</button></div>`}`;
+}
+
+function stepMentor(m,done){
+  return`
+    <div style="border-left:3px solid #EF9F27;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;border-top:0.5px solid var(--color-border-tertiary);border-right:0.5px solid var(--color-border-tertiary);border-bottom:0.5px solid var(--color-border-tertiary);padding:.9rem 1rem;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;flex-wrap:wrap">
+        <i class="ti ti-user-check" style="font-size:14px;color:#854F0B" aria-hidden="true"></i>
+        ${pill(m.mentor.fmt,"#FAEEDA","#854F0B")}
+        <span style="font-size:11px;color:var(--color-text-secondary)">${m.mentor.when}</span>
+      </div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:5px">Prompt for your mentor:</div>
+      <div style="background:#FAEEDA;border-radius:8px;padding:7px 10px;font-size:12px;color:#633806;font-style:italic;margin-bottom:8px">"${m.mentor.q}"</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:3px">What your mentor looks for:</div>
+      <div style="font-size:12px;color:var(--color-text-secondary)">${m.mentor.review}</div>
+    </div>
+    <div style="background:var(--color-background-secondary);border-radius:8px;padding:7px 10px;margin-bottom:12px;font-size:11px;color:var(--color-text-secondary)">
+      <strong>No dedicated mentor?</strong> Ask Claude: "I've just completed ${m.title}. Here is my artefact: [paste]. Act as a senior engineer reviewing this — do not compliment it. What's the most likely failure mode I haven't anticipated?"
+    </div>
+    ${!done.mentor?`<button onclick="S.mentorDone[${m.id}]=true;r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #EF9F27;background:#FAEEDA;color:#633806;cursor:pointer;font-weight:500">✓ Mark check-in done</button>`:
+    `<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:#3B6D11;font-weight:500">✓ Done</span>${QS[m.id]?`<button onclick="S.modStep='quiz';r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #378ADD;background:var(--color-background-primary);color:#185FA5;cursor:pointer">Quiz →</button>`:""}</div>`}`;
+}
+
+function stepQuiz(m,done){
+  const qs=S.quizScores[m.id];const hasQ=!!QS[m.id];
+  if(!done.exercise)return`<div style="background:#FAEEDA;border-radius:8px;padding:8px 10px;font-size:12px;color:#633806">Complete the exercise before taking the quiz.</div>`;
+  if(!hasQ)return`<div style="font-size:12px;color:var(--color-text-secondary)">This module is covered in the certification exam.</div>`;
+  return`
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px">${qs?`Last score: ${qs.correct}/5 — ${qs.passed?"Passed ✓":"Not passed"}`:"5 questions · pass mark 4/5"}</div>
+    <button onclick="S.quizMod=${m.id};S.qIdx=0;S.qAns=null;S.qPending=0;S.view='quizzes';r()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #378ADD;background:var(--color-background-primary);color:#185FA5;cursor:pointer;font-weight:500">${qs?"Retake quiz →":"Start quiz →"}</button>
+    ${done.quiz?`<div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary)"><div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px">Module complete.</div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap"><button onclick="S.view='cert';r()" style="padding:5px 11px;font-size:12px;border-radius:8px;border:0.5px solid #534AB7;background:#EEEDFE;color:#3C3489;cursor:pointer">Certification →</button><button onclick="S.modView=null;r()" style="padding:5px 11px;font-size:12px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">All modules</button></div></div>`:""}`;
+}
+
+function vQuizList(){
+  return`<h2 style="font-size:16px;font-weight:500;margin:0 0 12px">Quizzes</h2>
+    ${Object.keys(QS).map(Number).map(mid=>{const sc=S.quizScores[mid];const m=MODULES.find(x=>x.id===mid);
+      return`<div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px">
+        <div><div style="font-size:13px;font-weight:500">Module ${mid} — ${m?.title}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px">${sc?`${sc.correct}/5 — ${sc.passed?"Passed ✓":"Not passed"}`:"Not started"}</div></div>
+        <button onclick="S.quizMod=${mid};S.qIdx=0;S.qAns=null;S.qPending=0;r()" style="padding:4px 10px;font-size:11px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">${sc?"Retake":"Start →"}</button>
+      </div>`;
+    }).join("")}
+    <div class="card" style="background:var(--color-background-secondary)">
+      <div style="font-size:13px;font-weight:500;margin-bottom:3px">Certification exam</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:10px">20 questions · pass mark 16/20</div>
+      <button onclick="startExam()" style="padding:6px 12px;font-size:12px;border-radius:8px;border:0.5px solid #534AB7;background:#EEEDFE;color:#3C3489;cursor:pointer;font-weight:500">Start exam →</button>
+    </div>`;
+}
+
+function vModQuiz(){
+  const qs=QS[S.quizMod];const q=qs[S.qIdx];const ans=S.qAns;const dv=DV[q.d]||DV.foundation;const isLast=S.qIdx===qs.length-1;
+  return`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;flex-wrap:wrap;gap:5px">
+      <button onclick="S.quizMod=null;S.view='modules';S.modView=${S.quizMod};S.modStep='quiz';r()" style="background:none;border:none;cursor:pointer;color:var(--color-text-secondary);font-size:11px;padding:0"><i class="ti ti-arrow-left" style="font-size:11px;vertical-align:-1px" aria-hidden="true"></i> Back</button>
+      ${pill(q.d,dv.bg,dv.c)}
+    </div>
+    ${pb((S.qIdx+1)/qs.length*100,"#378ADD",3)}
+    <div style="font-size:10px;color:var(--color-text-secondary);text-align:right;margin:3px 0 12px">Question ${S.qIdx+1}/${qs.length}</div>
+    <div class="card">
+      <p style="font-size:13px;font-weight:500;line-height:1.6;margin:0 0 12px">${q.q}</p>
+      ${Object.entries(q.o).map(([k,v])=>{let cl="opt";if(ans){if(k===q.a)cl+=" correct";else if(k===ans)cl+=" wrong";}
+        return`<button class="${cl}" onclick="${ans?"":"ansModQ('"+k+"')"}" ${ans?"disabled":""}><span style="font-weight:500;margin-right:5px">${k}.</span>${v}</button>`;
+      }).join("")}
+      ${ans?`<div style="background:var(--color-background-secondary);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12px;line-height:1.6"><strong>${ans===q.a?"Correct. ":"Incorrect. "}</strong>${q.e}</div>
+        <div style="background:#FAEEDA;border-radius:8px;padding:6px 9px;margin-top:5px;font-size:11px;color:#633806"><strong>Common wrong answer:</strong> ${q.g}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+          <span style="font-size:11px;color:${ans===q.a?"#3B6D11":"#A32D2D"};font-weight:500">${ans===q.a?"✓ Correct":"✗ Incorrect"}</span>
+          <button onclick="${isLast?"finishModQ()":"nextModQ()"}" style="padding:4px 10px;font-size:12px;border-radius:8px;border:0.5px solid #378ADD;background:var(--color-background-primary);color:#185FA5;cursor:pointer;font-weight:500">${isLast?"Results →":"Next →"}</button>
+        </div>`:""}
+    </div>`;
+}
+
+function vExam(){
+  if(S.examDone){const p=S.examScore>=16;
+    return`<div style="text-align:center;padding:22px 8px">
+      <div style="font-size:38px;font-weight:500;color:${p?"#27500A":"var(--color-text-primary)"};margin-bottom:4px">${S.examScore}/20</div>
+      <div style="font-size:14px;font-weight:500;margin-bottom:10px">${p?"Exam passed ✓":"Not passed yet"}</div>
+      <div style="max-width:260px;margin:0 auto 12px">${pb(S.examScore/20*100,p?"#639922":"#E24B4A",6)}</div>
+      <p style="font-size:12px;color:var(--color-text-secondary);max-width:320px;margin:0 auto 16px">${p?"Head to Certification to complete artefact portfolio and arrange mentor sign-off.":"Pass mark is 16/20. Review modules where you lost points and retake."}</p>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+        <button onclick="S.examMode=false;S.examDone=false;S.view='modules';r()" style="padding:5px 11px;font-size:12px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">← Back</button>
+        ${p?`<button onclick="S.examMode=false;S.examDone=false;S.view='cert';r()" style="padding:5px 11px;font-size:12px;border-radius:8px;border:0.5px solid #534AB7;background:#EEEDFE;color:#3C3489;cursor:pointer;font-weight:500">Certification →</button>`:""}
+        ${!p?`<button onclick="startExam()" style="padding:5px 11px;font-size:12px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">Retake</button>`:""}
+      </div>
+    </div>`;}
+  const q=S.examQs[S.examIdx];const ans=S.examAns;const dv=DV[q.d]||DV.foundation;
+  return`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
+      <span style="font-size:12px;font-weight:500">Certification exam</span>${pill(`${S.examScore}/${S.examIdx}`,dv.bg,dv.c)}
+    </div>
+    ${pb((S.examIdx+1)/20*100,"#534AB7",3)}
+    <div style="font-size:10px;color:var(--color-text-secondary);text-align:right;margin:3px 0 12px">Question ${S.examIdx+1}/20</div>
+    <div class="card">
+      <p style="font-size:13px;font-weight:500;line-height:1.6;margin:0 0 12px">${q.q}</p>
+      ${Object.entries(q.o).map(([k,v])=>{let cl="opt";if(ans){if(k===q.a)cl+=" correct";else if(k===ans)cl+=" wrong";}
+        return`<button class="${cl}" onclick="${ans?"":"ansExamQ('"+k+"')"}" ${ans?"disabled":""}><span style="font-weight:500;margin-right:5px">${k}.</span>${v}</button>`;
+      }).join("")}
+      ${ans?`<div style="background:var(--color-background-secondary);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12px;line-height:1.6"><strong>${ans===q.a?"Correct. ":"Incorrect. "}</strong>${q.e}</div>
+        <div style="background:#FAEEDA;border-radius:8px;padding:6px 9px;margin-top:5px;font-size:11px;color:#633806"><strong>Common wrong answer:</strong> ${q.g}</div>
+        <div style="text-align:right;margin-top:10px"><button onclick="nextExamQ()" style="padding:4px 10px;font-size:12px;border-radius:8px;border:0.5px solid #534AB7;background:var(--color-background-primary);color:#3C3489;cursor:pointer;font-weight:500">${S.examIdx<19?"Next →":"Results →"}</button></div>`:""}
+    </div>`;
+}
+
+function vCert(){
+  const allQP=Object.keys(QS).every(mid=>S.quizScores[Number(mid)]?.passed);
+  const steps=[{key:"quizzes",title:"Module quizzes",desc:"Pass all module quizzes at ≥80%",auto:allQP,detail:`${Object.values(S.quizScores).filter(s=>s?.passed).length}/${Object.keys(QS).length} passed`},{key:"artefacts",title:"Artefact portfolio",desc:"4 artefacts from real projects: CLAUDE.md · skill · hook · session log"},{key:"exam",title:"Certification exam",desc:"20 questions · pass mark 16/20",detail:S.certChecks.exam?"Passed ✓":"Not yet taken"},{key:"mentor",title:"Mentor sign-off",desc:"30-min conversation. Mentor reviews artefacts and records Cert ID (CC-YYYY-NNNN)."}];
+  const done=steps.filter(s=>S.certChecks[s.key]||s.auto).length;
+  return`
+    <h2 style="font-size:16px;font-weight:500;margin:0 0 3px">Certification</h2>
+    <p style="font-size:11px;color:var(--color-text-secondary);margin:0 0 12px">Claude Code Practitioner · ${done}/4 requirements · valid 12 months</p>
+    ${pb(done/4*100,"#534AB7",6)}
+    <div style="margin:12px 0">
+      ${steps.map((s,i)=>{const d=S.certChecks[s.key]||s.auto;
+        return`<div style="display:flex;gap:10px;padding:11px 0;border-bottom:0.5px solid var(--color-border-tertiary)">
+          <div style="width:24px;height:24px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;border:1.5px solid ${d?"#3B6D11":done===i?"#378ADD":"var(--color-border-secondary)"};background:${d?"#EAF3DE":done===i?"#E6F1FB":"transparent"};color:${d?"#3B6D11":done===i?"#185FA5":"var(--color-text-secondary)"}">
+            ${d?"✓":i+1}
+          </div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500;margin-bottom:2px">${s.title}${s.auto?" "+pill("auto-passed","#EAF3DE","#27500A"):""}${d&&!s.auto?" "+pill("complete","#EAF3DE","#27500A"):""}</div>
+            <div style="font-size:11px;color:var(--color-text-secondary)">${s.desc}</div>
+            ${s.detail?`<div style="font-size:10px;color:var(--color-text-secondary);margin-top:2px">${s.detail}</div>`:""}
+            ${!d&&!s.auto?`<div style="margin-top:6px">${s.key==="exam"?`<button onclick="startExam()" style="padding:3px 9px;font-size:11px;border-radius:8px;border:0.5px solid #534AB7;background:#EEEDFE;color:#3C3489;cursor:pointer">Take exam</button>`:`<button onclick="S.certChecks['${s.key}']=true;r()" style="padding:3px 9px;font-size:11px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">Mark complete</button>`}</div>`:""}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+    ${done===4?`<div style="padding:14px;border:2px solid #3B6D11;border-radius:12px;text-align:center">
+      <div style="font-size:14px;font-weight:500;color:#27500A;margin-bottom:5px">Ready for certification</div>
+      <p style="font-size:11px;color:var(--color-text-secondary);max-width:300px;margin:0 auto">All requirements complete. Mentor records sign-off with Cert ID: <code style="background:var(--color-background-secondary);padding:1px 4px;border-radius:4px">CC-${new Date().getFullYear()}-NNNN</code></p>
+    </div>`:""}`;
+}
+
+function vTutor(){
+  const msgs=S.chat.map(m=>`<div style="display:flex;justify-content:${m.r==="u"?"flex-end":"flex-start"};margin-bottom:7px">
+    <div style="padding:8px 11px;border-radius:12px;font-size:12px;line-height:1.6;max-width:85%;background:${m.r==="u"?"#EEEDFE":"var(--color-background-secondary)"};color:${m.r==="u"?"#26215C":"var(--color-text-primary)"}">${m.t}</div>
+  </div>`).join("");
+  const loading=S.chatLoading?`<div style="display:flex;gap:4px;padding:7px 11px">${[0,1,2].map(i=>`<div class="dot" style="animation-delay:${i*0.2}s"></div>`).join("")}</div>`:"";
+  return`
+    <h2 style="font-size:16px;font-weight:500;margin:0 0 12px">AI tutor</h2>
+    <div id="chat-msgs" style="margin-bottom:9px">${msgs}${loading}</div>
+    <div style="display:flex;gap:5px">
+      <input id="chat-in" value="${S.chatInput.replace(/"/g,"&quot;")}" oninput="S.chatInput=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+        placeholder="Ask about any module, exercise, peer session, or certification..."
+        style="flex:1;padding:7px 11px;font-size:12px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);outline:none"/>
+      <button onclick="sendChat()" style="padding:7px 12px;font-size:12px;border-radius:8px;border:none;background:${S.chatInput.trim()&&!S.chatLoading?"#534AB7":"var(--color-background-secondary)"};color:${S.chatInput.trim()&&!S.chatLoading?"#fff":"var(--color-text-secondary)"};cursor:${S.chatInput.trim()&&!S.chatLoading?"pointer":"default"};font-weight:500">Send</button>
+    </div>
+    <p style="font-size:11px;color:var(--color-text-secondary);margin-top:8px">AI tutor requires an Anthropic API key. Add it to your environment or internal platform config.</p>`;
+}
+
+function vMentor(){
+  const learners=[{name:"Alex Chen",ini:"AC",role:"senior",mod:5,qp:3,peer:3,mc:2,step:"artefacts",last:"2 days ago"},{name:"Sam Patel",ini:"SP",role:"junior",mod:2,qp:1,peer:1,mc:1,step:"quizzes",last:"Today"},{name:"Jordan Lee",ini:"JL",role:"architect",mod:8,qp:4,peer:6,mc:7,step:"mentor",last:"Yesterday"},{name:"Morgan Wu",ini:"MW",role:"lead",mod:4,qp:2,peer:2,mc:3,step:"exam",last:"3 days ago"}];
+  const ST=["quizzes","artefacts","exam","mentor"];
+  return`<h2 style="font-size:16px;font-weight:500;margin:0 0 14px">Mentor view</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin-bottom:16px">
+      ${[["Learners",learners.length],["Ready",learners.filter(l=>l.step==="mentor").length],["Avg modules",Math.round(learners.reduce((a,l)=>a+l.mod,0)/learners.length)+"/9"]].map(([l,v])=>`<div class="metric" style="cursor:default"><div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:2px">${l}</div><div style="font-size:18px;font-weight:500">${v}</div></div>`).join("")}
+    </div>
+    ${learners.map(l=>{const ready=l.step==="mentor";const si=ST.indexOf(l.step);
+      return`<div class="card" style="border:${ready?"0.5px solid #3B6D11":"0.5px solid var(--color-border-tertiary)"}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:7px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="width:28px;height:28px;border-radius:50%;background:#EEEDFE;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#3C3489;flex-shrink:0">${l.ini}</div>
+            <div><div style="font-size:13px;font-weight:500">${l.name}</div>
+            <div style="font-size:10px;color:var(--color-text-secondary)">${l.role} · ${l.last}</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
+              ${pill(`${l.mod}/9 modules`,"var(--color-background-secondary)","var(--color-text-secondary)")}
+              ${pill(`${l.peer} peer sessions`,"#EEEDFE","#3C3489")}
+              ${pill(`${l.mc} check-ins`,"#FAEEDA","#854F0B")}
+              ${ready?pill("Ready for sign-off","#EAF3DE","#27500A"):""}
+            </div></div>
+          </div>
+          <div style="min-width:100px"><div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:3px">Cert next: ${l.step}</div>${pb((si+1)/4*100,"#534AB7")}</div>
+        </div>
+        ${ready?`<div style="margin-top:8px;padding-top:8px;border-top:0.5px solid var(--color-border-tertiary);display:flex;gap:5px;flex-wrap:wrap">
+          <button style="padding:4px 10px;font-size:11px;border-radius:8px;border:0.5px solid #3B6D11;background:#EAF3DE;color:#27500A;cursor:pointer;font-weight:500">Review artefacts</button>
+          <button style="padding:4px 10px;font-size:11px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">Schedule sign-off</button>
+        </div>`:""}
+      </div>`;
+    }).join("")}`;
+}
+
+function vLD(){
+  const cohorts=[{name:"Cohort 3 — Jun 2026",size:8,pct:68,cert:2,active:5,ns:1},{name:"Cohort 2 — Apr 2026",size:6,pct:100,cert:5,active:1,ns:0},{name:"Cohort 1 — Feb 2026",size:4,pct:100,cert:4,active:0,ns:0}];
+  const totC=cohorts.reduce((a,c)=>a+c.cert,0);const totL=cohorts.reduce((a,c)=>a+c.size,0);
+  return`<h2 style="font-size:16px;font-weight:500;margin:0 0 14px">L&D view</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:7px;margin-bottom:16px">
+      ${[["Learners",totL],["Certified",totC],["Completion",Math.round(totC/totL*100)+"%"],["Active",cohorts.filter(c=>c.pct<100).length]].map(([l,v])=>`<div class="metric" style="cursor:default"><div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:2px">${l}</div><div style="font-size:18px;font-weight:500">${v}</div></div>`).join("")}
+    </div>
+    ${cohorts.map(c=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:7px">
+      <div><div style="font-size:13px;font-weight:500;margin-bottom:4px">${c.name}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">${pill(`${c.cert} certified`,"#EAF3DE","#27500A")}${pill(`${c.active} active`,"#E6F1FB","#185FA5")}${c.ns?pill(`${c.ns} not started`,"var(--color-background-secondary)","var(--color-text-secondary)"):""}</div></div>
+      <span style="font-size:11px;color:var(--color-text-secondary)">${c.pct}%</span></div>${pb(c.pct,c.pct===100?"#639922":"#378ADD")}</div>`).join("")}
+    <div class="card" style="background:var(--color-background-secondary)">
+      <div style="font-size:12px;font-weight:500;margin-bottom:3px">Export completion records</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:8px">Cert ID · engineer · mentor · exam score · date · artefact links</div>
+      <div style="display:flex;gap:5px"><button style="padding:4px 10px;font-size:11px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">CSV</button><button style="padding:4px 10px;font-size:11px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer">JSON</button></div>
+    </div>`;
+}
+
+function ansModQ(k){if(S.qAns)return;const q=QS[S.quizMod][S.qIdx];S.qAns=k;S.qPending=(S.qPending||0)+(k===q.a?1:0);r();}
+function nextModQ(){S.qIdx++;S.qAns=null;r();}
+function finishModQ(){const mod=S.quizMod;S.quizScores[mod]={correct:S.qPending,total:5,passed:S.qPending>=4};S.quizMod=null;S.qAns=null;S.qPending=0;S.view="modules";S.modView=mod;S.modStep="quiz";r();}
+function startExam(){const pool=[];Object.values(QS).forEach(qs=>qs.forEach(q=>pool.push(q)));CERT_QS.forEach(q=>pool.push(q));S.examQs=[...pool].sort(()=>Math.random()-.5).slice(0,20);S.examIdx=0;S.examAns=null;S.examScore=0;S.examDone=false;S.examMode=true;S.view="quizzes";r();}
+function ansExamQ(k){if(S.examAns)return;if(k===S.examQs[S.examIdx].a)S.examScore++;S.examAns=k;r();}
+function nextExamQ(){if(S.examIdx<S.examQs.length-1){S.examIdx++;S.examAns=null;r();}else{S.examDone=true;if(S.examScore>=16)S.certChecks.exam=true;r();}}
+async function sendChat(){
+  const txt=S.chatInput.trim();if(!txt||S.chatLoading)return;
+  S.chat.push({r:"u",t:txt});S.chatInput="";S.chatLoading=true;r();
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:500,
+        system:"You are a learning tutor for Claude Code. Modules 0-8, each with 5 tabs: Read, Exercise, Peer, Mentor, Quiz. Key facts: Claude Code = agent loop not autocomplete; CLAUDE.md description = trigger not persona; exit 2 = block hooks not 1; mcp_tool hooks are non-blocking if server down; always use branches. Be concise, max 3 short paragraphs.",
+        messages:S.chat.slice(-8).map(m=>({role:m.r==="u"?"user":"assistant",content:m.t}))})});
+    const d=await res.json();S.chat.push({r:"a",t:d.content?.[0]?.text||"Sorry, couldn't generate a response."});
+  }catch{S.chat.push({r:"a",t:"Connection error — add your Anthropic API key to enable the AI tutor."});}
+  S.chatLoading=false;r();
+  setTimeout(()=>{const el=document.getElementById("chat-msgs");if(el)el.scrollTop=el.scrollHeight;},50);
+}
+
+r();
+</script>
+</body>
+</html>
